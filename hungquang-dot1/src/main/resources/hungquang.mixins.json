@@ -1,3 +1,0 @@
-{ "required": true, "package": "dev.hungquang.mixin", "compatibilityLevel": "JAVA_21",
-  "mixins": ["MilkMixin"], "client": ["HandMixin", "ThirdPersonMixin"],
-  "injectors": { "defaultRequire": 1 } }
