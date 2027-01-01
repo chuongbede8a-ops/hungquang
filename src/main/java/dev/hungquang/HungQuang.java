@@ -42,6 +42,12 @@ public class HungQuang implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(Net.Slash.TYPE, Net.Slash.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Net.Swing.TYPE, (payload, ctx) -> SpearCombat.swing(ctx.player()));
 
+        PayloadTypeRegistry.playC2S().register(Net.Skill.TYPE, Net.Skill.CODEC);
+        PayloadTypeRegistry.playS2C().register(Net.Fx.TYPE, Net.Fx.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Net.Skill.TYPE,
+            (payload, ctx) -> Skills.input(ctx.player(), payload.skill(), payload.down()));
+        Skills.init();
+
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) -> dispatcher.register(
             Commands.literal("light").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
                 .then(Commands.literal("give").executes(c -> {
@@ -49,6 +55,14 @@ public class HungQuang implements ModInitializer {
                     p.getInventory().add(new ItemStack(FRUIT));
                     return 1;
                 }))
+                .then(Commands.literal("nocooldown")
+                    .then(Commands.argument("on", com.mojang.brigadier.arguments.BoolArgumentType.bool()).executes(c -> {
+                        ServerPlayer p = c.getSource().getPlayerOrException();
+                        boolean on = com.mojang.brigadier.arguments.BoolArgumentType.getBool(c, "on");
+                        if (on) Skills.NO_COOLDOWN.add(p.getUUID()); else Skills.NO_COOLDOWN.remove(p.getUUID());
+                        p.sendSystemMessage(Component.literal("No cooldown: " + on));
+                        return 1;
+                    })))
                 .then(Commands.literal("clear").executes(c -> {
                     ServerPlayer p = c.getSource().getPlayerOrException();
                     p.setAttached(POWER, false);
