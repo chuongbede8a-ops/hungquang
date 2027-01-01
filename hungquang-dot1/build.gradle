@@ -1,0 +1,39 @@
+import javax.imageio.ImageIO
+import java.awt.image.BufferedImage
+
+plugins { id 'net.fabricmc.fabric-loom-remap' version '1.19-SNAPSHOT' }
+
+version = '0.1.0'
+group = 'dev.hungquang'
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.21.11'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.20.1'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.141.6+1.21.11'
+}
+
+loom { mixin { useLegacyMixinAp = true; defaultRefmapName = 'hungquang.refmap.json' } }
+
+def genTextures = tasks.register('genTextures') {
+    def out = layout.buildDirectory.dir('gen')
+    outputs.dir(out)
+    doLast {
+        System.setProperty('java.awt.headless', 'true')
+        def dir = new File(out.get().asFile, 'assets/hungquang/textures/item')
+        dir.mkdirs()
+        [white: 0xFFFFFF, gold: 0xFFC61A, amber: 0xE8720C, teal: 0x2EC4A6].each { name, rgb ->
+            def img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
+            for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) {
+                int shade = ((x + y) % 7 == 0) ? 0 : 18
+                int r = Math.max(0, ((rgb >> 16) & 255) - shade)
+                int g = Math.max(0, ((rgb >> 8) & 255) - shade)
+                int b = Math.max(0, (rgb & 255) - shade)
+                img.setRGB(x, y, (int) (0xFF000000L | (r << 16) | (g << 8) | b))
+            }
+            ImageIO.write(img, 'png', new File(dir, name + '.png'))
+        }
+    }
+}
+sourceSets.main.resources.srcDir(genTextures)
+tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
