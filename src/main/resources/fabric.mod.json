@@ -1,4 +1,4 @@
-{ "schemaVersion": 1, "id": "hungquang", "version": "0.2.0", "name": "Hung Quang",
+{ "schemaVersion": 1, "id": "hungquang", "version": "0.3.0", "name": "Hung Quang",
   "license": "All-Rights-Reserved", "environment": "*",
   "entrypoints": { "main": ["dev.hungquang.HungQuang"], "client": ["dev.hungquang.client.HungQuangClient"] },
   "mixins": ["hungquang.mixins.json"],

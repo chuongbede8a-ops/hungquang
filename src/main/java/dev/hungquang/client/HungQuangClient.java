@@ -23,13 +23,20 @@ public class HungQuangClient implements ClientModInitializer {
         });
         SlashRenderer.init();
         LightVfxRenderer.init();
+        LightHud.init();
 
         KeyMapping.Category category = KeyMapping.Category.register(HungQuang.id("skills"));
         KeyMapping[] keys = {
             KeyBindingHelper.registerKeyBinding(new KeyMapping("key.hungquang.arrow",
                 InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, category)),
             KeyBindingHelper.registerKeyBinding(new KeyMapping("key.hungquang.beam",
-                InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, category))
+                InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_X, category)),
+            KeyBindingHelper.registerKeyBinding(new KeyMapping("key.hungquang.combo",
+                InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, category)),
+            KeyBindingHelper.registerKeyBinding(new KeyMapping("key.hungquang.ultimate",
+                InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_V, category)),
+            KeyBindingHelper.registerKeyBinding(new KeyMapping("key.hungquang.fly",
+                InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F, category))
         };
         boolean[] held = new boolean[keys.length];
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
