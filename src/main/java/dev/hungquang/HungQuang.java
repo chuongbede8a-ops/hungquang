@@ -76,7 +76,9 @@ public class HungQuang implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(Net.Fx.TYPE, Net.Fx.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Net.Skill.TYPE,
             (payload, ctx) -> Skills.input(ctx.player(), payload.skill(), payload.down()));
+        PayloadTypeRegistry.playS2C().register(Net.Hud.TYPE, Net.Hud.CODEC);
         Skills.init();
+        Ultimate.init();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) -> dispatcher.register(
             Commands.literal("light").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))

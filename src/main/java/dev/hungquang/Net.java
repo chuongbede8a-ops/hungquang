@@ -15,7 +15,8 @@ public final class Net {
     }
 
     public record Fx(int kind, int entityId, Vec3 a, Vec3 b) implements CustomPacketPayload {
-        public static final int STOP = 0, CHARGE = 1, BEAM = 2, ARROW = 3, BURST = 4, SPIKES = 5;
+        public static final int STOP = 0, CHARGE = 1, BEAM = 2, ARROW = 3, BURST = 4, SPIKES = 5,
+            PILLAR = 6, MARK = 7, FLASH = 8;
         public static final Type<Fx> TYPE = new Type<>(HungQuang.id("fx"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Fx> CODEC = StreamCodec.of(
             (buf, f) -> {
@@ -26,6 +27,17 @@ public final class Net {
                           new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()),
                           new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble())));
         @Override public Type<Fx> type() { return TYPE; }
+    }
+
+    public record Hud(int z, int x, int c, int v, boolean flying) implements CustomPacketPayload {
+        public static final Type<Hud> TYPE = new Type<>(HungQuang.id("hud"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Hud> CODEC = StreamCodec.of(
+            (buf, h) -> {
+                buf.writeInt(h.z); buf.writeInt(h.x); buf.writeInt(h.c); buf.writeInt(h.v);
+                buf.writeBoolean(h.flying);
+            },
+            buf -> new Hud(buf.readInt(), buf.readInt(), buf.readInt(), buf.readInt(), buf.readBoolean()));
+        @Override public Type<Hud> type() { return TYPE; }
     }
 
     public record Swing() implements CustomPacketPayload {
