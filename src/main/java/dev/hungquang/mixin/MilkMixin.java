@@ -15,6 +15,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class MilkMixin {
     @Inject(method = "finishUsingItem", at = @At("HEAD"))
     private void hq$milk(ItemStack stack, Level level, LivingEntity user, CallbackInfoReturnable<ItemStack> cir) {
-        if (!level.isClientSide() && stack.is(Items.MILK_BUCKET)) user.setAttached(HungQuang.POWER, false);
+        if (!level.isClientSide() && stack.is(Items.MILK_BUCKET)) {
+            user.setAttached(HungQuang.POWER, false);
+            user.setAttached(HungQuang.KITSUNE, false);
+            user.setAttached(HungQuang.TAILS, 0);
+            user.setAttached(HungQuang.BEAST_FORM, false);
+        }
     }
 }

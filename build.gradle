@@ -22,7 +22,8 @@ def genTextures = tasks.register('genTextures') {
         System.setProperty('java.awt.headless', 'true')
         def dir = new File(out.get().asFile, 'assets/hungquang/textures/item')
         dir.mkdirs()
-        [white: 0xFFFFFF, gold: 0xFFC61A, amber: 0xE8720C, teal: 0x2EC4A6].each { name, rgb ->
+        [white: 0xFFFFFF, gold: 0xFFC61A, amber: 0xE8720C, teal: 0x2EC4A6,
+         ice: 0xE0FFFF, azure: 0x00B8E6, navy: 0x0047AB, furwhite: 0xF2FAFF].each { name, rgb ->
             def img = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB)
             for (int x = 0; x < 16; x++) for (int y = 0; y < 16; y++) {
                 int shade = ((x + y) % 7 == 0) ? 0 : 18
@@ -37,5 +38,3 @@ def genTextures = tasks.register('genTextures') {
 }
 sourceSets.main.resources.srcDir(genTextures)
 tasks.withType(JavaCompile).configureEach { options.release = 21; options.encoding = 'UTF-8' }
-// bỏ file thử cũ dùng sai tên API nếu còn trong repo
-sourceSets.main.java.exclude 'com/hungquang/**'

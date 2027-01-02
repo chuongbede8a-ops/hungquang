@@ -23,9 +23,9 @@ public class HandMixin {
     @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), argsOnly = true)
     private ItemStack hq$spear(ItemStack stack) {
         var p = Minecraft.getInstance().player;
-        if (p != null && hq$hand == InteractionHand.MAIN_HAND && stack.isEmpty()
-                && !p.isInvisible() && HungQuang.hasPower(p)) {
-            return new ItemStack(HungQuang.SPEAR_VISUAL);
+        if (p != null && hq$hand == InteractionHand.MAIN_HAND && stack.isEmpty() && !p.isInvisible()) {
+            if (HungQuang.hasKitsune(p) && !HungQuang.isBeast(p)) return new ItemStack(HungQuang.CLAW_VISUAL);
+            if (HungQuang.hasPower(p)) return new ItemStack(HungQuang.SPEAR_VISUAL);
         }
         return stack;
     }

@@ -36,15 +36,7 @@ public final class Skills {
         });
     }
 
-    static int remaining(UUID id, int skill, int now) {
-        return Math.max(0, READY.getOrDefault(id + ":" + skill, 0) - now);
-    }
-
     public static void input(ServerPlayer p, int skill, boolean down) {
-        if (skill >= Ultimate.COMBO && skill <= Ultimate.FLY) {
-            if (down) Ultimate.cast(p, skill);
-            return;
-        }
         if (skill != ARROW && skill != BEAM) return;
         UUID id = p.getUUID();
         ServerLevel level = (ServerLevel) p.level();

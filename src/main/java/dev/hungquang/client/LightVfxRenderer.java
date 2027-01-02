@@ -32,21 +32,11 @@ public final class LightVfxRenderer {
                     && (f.p.kind() == Net.Fx.CHARGE || f.p.kind() == Net.Fx.BEAM));
                 return;
             }
-            if (p.kind() == Net.Fx.FLASH) {
-                var player = ctx.client().player;
-                if (player != null) {
-                    float near = (float) Math.max(0, 1 - player.position().distanceTo(p.a()) / 48);
-                    LightHud.impact(near * (float) p.b().x);
-                }
-                return;
-            }
             int life = switch (p.kind()) {
                 case Net.Fx.CHARGE -> 12000;
                 case Net.Fx.BEAM -> 70;
                 case Net.Fx.ARROW -> (int) Math.ceil(p.a().distanceTo(p.b()) / 5) + 2;
                 case Net.Fx.BURST -> 60;
-                case Net.Fx.PILLAR -> 14;
-                case Net.Fx.MARK -> 70;
                 default -> 10;
             };
             ACTIVE.add(new Fx(p, life));
@@ -122,24 +112,6 @@ public final class LightVfxRenderer {
                     double a = i * 2.39996, lean = i == 0 ? 0 : 1.6;
                     Vec3 tip = f.p.a().add(Math.cos(a) * lean, 6 + (i * 5 % 4), Math.sin(a) * lean);
                     glowLine(f.p.a(), tip, 0.12 * fade, fade);
-                }
-            }
-            case Net.Fx.PILLAR -> {
-                double fade = Math.max(0, 1 - age / (f.life + 1)), w = f.p.b().x;
-                Vec3 c = f.p.a();
-                glowLine(c, c.add(0, 40, 0), w * (0.4 + 0.6 * fade), fade);
-                ring(c.add(0, 0.1, 0), X, Z, w * 2 + age * 0.25, TEAL, fade);
-                star(c.add(0, 0.3, 0), w * 2.5, age, fade);
-            }
-            case Net.Fx.MARK -> {
-                double r = f.p.b().x * Math.min(1, age / 12), spin = age * 0.08;
-                Vec3 c = f.p.a().add(0, 0.12, 0);
-                ring(c, X, Z, r, GLOW, 0.9);
-                ring(c, X, Z, r * 0.6, TEAL, 0.9);
-                for (int i = 0; i < 6; i++) {
-                    double a = spin + i * Math.PI / 3, n = a + Math.PI * 2 / 3;
-                    glowLine(c.add(Math.cos(a) * r, 0, Math.sin(a) * r),
-                             c.add(Math.cos(n) * r, 0, Math.sin(n) * r), 0.04, 0.8);
                 }
             }
             default -> {}

@@ -17,10 +17,14 @@ public class ThirdPersonMixin {
     @Inject(method = "extractArmedEntityRenderState", at = @At("TAIL"))
     private static void hq$spear(LivingEntity entity, ArmedEntityRenderState state, ItemModelResolver resolver,
                                  float partialTick, CallbackInfo ci) {
-        if (entity instanceof Player && entity.getMainHandItem().isEmpty()
-                && !entity.isInvisible() && HungQuang.hasPower(entity)) {
-            resolver.updateForLiving(state.rightHandItemState, new ItemStack(HungQuang.SPEAR_VISUAL),
-                ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, entity);
+        if (entity instanceof Player && entity.getMainHandItem().isEmpty() && !entity.isInvisible()) {
+            if (HungQuang.hasKitsune(entity) && !HungQuang.isBeast(entity)) {
+                resolver.updateForLiving(state.rightHandItemState, new ItemStack(HungQuang.CLAW_VISUAL),
+                    ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, entity);
+            } else if (HungQuang.hasPower(entity)) {
+                resolver.updateForLiving(state.rightHandItemState, new ItemStack(HungQuang.SPEAR_VISUAL),
+                    ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, entity);
+            }
         }
     }
 }
