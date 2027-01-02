@@ -1,85 +1,121 @@
 package dev.hungquang.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.hungquang.Net;
+import java.util.ArrayList;
+import java.util.List;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.world.phys.Vec3;
-import java.util.*;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents.AfterEntities;
+import net.minecraft.client.render.RenderLayers;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.util.math.MatrixStack.Entry;
 
 public final class SlashRenderer {
-    private static final int LIFE = 7;
-    private static final class Fx {
-        final Net.Slash s; int age;
-        Fx(Net.Slash s) { this.s = s; }
-    }
-    private static final List<Fx> ACTIVE = new ArrayList<>();
+   private static final int LIFE = 7;
+   private static final List<SlashRenderer.Fx> ACTIVE = new ArrayList<>();
 
-    public static void init() {
-        ClientPlayNetworking.registerGlobalReceiver(Net.Slash.TYPE, (p, ctx) -> ACTIVE.add(new Fx(p)));
-        ClientTickEvents.END_CLIENT_TICK.register(mc -> {
-            if (mc.level == null) ACTIVE.clear();
-            else if (!mc.isPaused()) ACTIVE.removeIf(f -> ++f.age > LIFE);
-        });
-        WorldRenderEvents.AFTER_ENTITIES.register(ctx -> {
-            if (ACTIVE.isEmpty()) return;
-            VertexConsumer vc = ctx.consumers().getBuffer(RenderTypes.lightning());
-            PoseStack.Pose pose = ctx.matrices().last();
-            Vec3 cam = ctx.worldState().cameraRenderState.pos;
-            for (Fx f : ACTIVE) {
-                float fade = 1f - (float) f.age / (LIFE + 1);
-                boolean kitsune = f.s.step() >= 10;
-                int glow = kitsune ? 0x00A6FF : 0xFFB800, core = kitsune ? 0xE0FFFF : 0xFFFFFF;
-                draw(vc, pose, f.s, cam, Math.min(1f, (f.age + 1) / 3f), 1.9, glow, (int) (110 * fade));
-                draw(vc, pose, f.s, cam, Math.min(1f, (f.age + 1) / 3f), 1.0, core, (int) (255 * fade));
+   public static void init() {
+      ClientPlayNetworking.registerGlobalReceiver(Net.Slash.TYPE, (p, ctx) -> ACTIVE.add(new SlashRenderer.Fx(p)));
+      ClientTickEvents.END_CLIENT_TICK.register((EndTick)mc -> {
+         if (mc.world == null) {
+            ACTIVE.clear();
+         } else if (!mc.isPaused()) {
+            ACTIVE.removeIf(f -> ++f.age > 7);
+         }
+      });
+      WorldRenderEvents.AFTER_ENTITIES.register((AfterEntities)ctx -> {
+         if (!ACTIVE.isEmpty()) {
+            VertexConsumer vc = ctx.consumers().getBuffer(RenderLayers.lightning());
+            Entry pose = ctx.matrices().peek();
+            Vec3d cam = ctx.worldState().cameraRenderState.pos;
+
+            for (SlashRenderer.Fx f : ACTIVE) {
+               float fade = 1.0F - f.age / 8.0F;
+               boolean kitsune = f.s.step() >= 10;
+               int glow = kitsune ? '\ua6ff' : 16758784;
+               int core = kitsune ? 14745599 : 16777215;
+               draw(vc, pose, f.s, cam, Math.min(1.0F, (f.age + 1) / 3.0F), 1.9, glow, (int)(110.0F * fade));
+               draw(vc, pose, f.s, cam, Math.min(1.0F, (f.age + 1) / 3.0F), 1.0, core, (int)(255.0F * fade));
             }
-        });
-    }
+         }
+      });
+   }
 
-    private static void draw(VertexConsumer vc, PoseStack.Pose pose, Net.Slash s, Vec3 cam,
-                             float reveal, double widen, int rgb, int alpha) {
-        int step = s.step() % 10;
-        Vec3 fwd = s.forward().normalize();
-        Vec3 right = fwd.cross(new Vec3(0, 1, 0));
-        right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
-        Vec3 up = right.cross(fwd).normalize();
-        Vec3 o = s.origin().subtract(cam);
-        int n = 24;
-        for (int i = 0; i < n; i++) {
-            double u0 = (double) i / n * reveal, u1 = (double) (i + 1) / n * reveal;
-            if (step == 2) {
-                // thrust: two crossed blades along forward
-                for (Vec3 side : new Vec3[]{right, up}) {
-                    Vec3 a = o.add(fwd.scale(0.8 + 4.2 * u0)), b = o.add(fwd.scale(0.8 + 4.2 * u1));
-                    double w0 = 0.22 * widen * envelope(u0), w1 = 0.22 * widen * envelope(u1);
-                    quad(vc, pose, a.add(side.scale(w0)), b.add(side.scale(w1)),
-                         b.subtract(side.scale(w1)), a.subtract(side.scale(w0)), rgb, alpha);
-                }
-                continue;
+   private static void draw(VertexConsumer vc, Entry pose, Net.Slash s, Vec3d cam, float reveal, double widen, int rgb, int alpha) {
+      int step = s.step() % 10;
+      Vec3d fwd = s.forward().normalize();
+      Vec3d right = fwd.crossProduct(new Vec3d(0.0, 1.0, 0.0));
+      right = right.lengthSquared() < 1.0E-4 ? new Vec3d(1.0, 0.0, 0.0) : right.normalize();
+      Vec3d up = right.crossProduct(fwd).normalize();
+      Vec3d o = s.origin().subtract(cam);
+      int n = 24;
+
+      for (int i = 0; i < n; i++) {
+         double u0 = (double)i / n * reveal;
+         double u1 = (double)(i + 1) / n * reveal;
+         if (step == 2) {
+            for (Vec3d side : new Vec3d[]{right, up}) {
+               Vec3d a = o.add(fwd.multiply(0.8 + 4.2 * u0));
+               Vec3d b = o.add(fwd.multiply(0.8 + 4.2 * u1));
+               double w0 = 0.22 * widen * envelope(u0);
+               double w1 = 0.22 * widen * envelope(u1);
+               quad(
+                  vc,
+                  pose,
+                  a.add(side.multiply(w0)),
+                  b.add(side.multiply(w1)),
+                  b.subtract(side.multiply(w1)),
+                  a.subtract(side.multiply(w0)),
+                  rgb,
+                  alpha
+               );
             }
-            Vec3 d0 = direction(step, u0, fwd, right, up), d1 = direction(step, u1, fwd, right, up);
-            double mid = 2.425, h0 = 0.675 * widen * envelope(u0), h1 = 0.675 * widen * envelope(u1);
-            quad(vc, pose, o.add(d0.scale(mid - h0)), o.add(d0.scale(mid + h0)),
-                 o.add(d1.scale(mid + h1)), o.add(d1.scale(mid - h1)), rgb, alpha);
-        }
-    }
+         } else {
+            Vec3d d0 = direction(step, u0, fwd, right, up);
+            Vec3d d1 = direction(step, u1, fwd, right, up);
+            double mid = 2.425;
+            double h0 = 0.675 * widen * envelope(u0);
+            double h1 = 0.675 * widen * envelope(u1);
+            quad(
+               vc,
+               pose,
+               o.add(d0.multiply(mid - h0)),
+               o.add(d0.multiply(mid + h0)),
+               o.add(d1.multiply(mid + h1)),
+               o.add(d1.multiply(mid - h1)),
+               rgb,
+               alpha
+            );
+         }
+      }
+   }
 
-    private static double envelope(double u) { return Math.pow(Math.max(0, Math.sin(u * Math.PI)), 0.75); }
+   private static double envelope(double u) {
+      return Math.pow(Math.max(0.0, Math.sin(u * Math.PI)), 0.75);
+   }
 
-    private static Vec3 direction(int step, double u, Vec3 fwd, Vec3 right, Vec3 up) {
-        double from = step == 1 ? -80 : 80, to = step == 1 ? 80 : step == 3 ? -65 : -80;
-        double a = Math.toRadians(from + (to - from) * u);
-        return fwd.scale(Math.cos(a)).add((step == 3 ? up : right).scale(Math.sin(a)));
-    }
+   private static Vec3d direction(int step, double u, Vec3d fwd, Vec3d right, Vec3d up) {
+      double from = step == 1 ? -80.0 : 80.0;
+      double to = step == 1 ? 80.0 : (step == 3 ? -65.0 : -80.0);
+      double a = Math.toRadians(from + (to - from) * u);
+      return fwd.multiply(Math.cos(a)).add((step == 3 ? up : right).multiply(Math.sin(a)));
+   }
 
-    private static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 a, Vec3 b, Vec3 c, Vec3 d,
-                             int rgb, int alpha) {
-        for (Vec3 v : new Vec3[]{a, b, c, d, d, c, b, a}) {
-            vc.addVertex(pose, (float) v.x, (float) v.y, (float) v.z)
-              .setColor((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255, alpha);
-        }
-    }
+   private static void quad(VertexConsumer vc, Entry pose, Vec3d a, Vec3d b, Vec3d c, Vec3d d, int rgb, int alpha) {
+      for (Vec3d v : new Vec3d[]{a, b, c, d, d, c, b, a}) {
+         vc.vertex(pose, (float)v.x, (float)v.y, (float)v.z).color(rgb >> 16 & 0xFF, rgb >> 8 & 0xFF, rgb & 0xFF, alpha);
+      }
+   }
+
+   private static final class Fx {
+      final Net.Slash s;
+      int age;
+
+      Fx(Net.Slash s) {
+         this.s = s;
+      }
+   }
 }

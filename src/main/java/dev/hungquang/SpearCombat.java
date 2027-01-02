@@ -1,48 +1,57 @@
 package dev.hungquang;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.Vec3;
-import java.util.*;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.sound.SoundCategory;
 
 public final class SpearCombat {
-    private record Combo(int step, long time) {}
-    private static final Map<UUID, Combo> COMBOS = new HashMap<>();
+   private static final Map<UUID, SpearCombat.Combo> COMBOS = new HashMap<>();
 
-    public static void swing(ServerPlayer p) {
-        if (!p.isAlive() || p.isSpectator() || !HungQuang.hasPower(p) || !p.getMainHandItem().isEmpty()) return;
-        ServerLevel level = (ServerLevel) p.level();
-        long now = level.getGameTime();
-        Combo last = COMBOS.get(p.getUUID());
-        long gap = last == null ? 999 : now - last.time;
-        if (gap >= 0 && gap < 6) return;
-        int step = (gap < 0 || gap > 25) ? 0 : (last.step + 1) % 4;
-        COMBOS.put(p.getUUID(), new Combo(step, now));
+   public static void swing(ServerPlayerEntity p) {
+      if (p.isAlive() && !p.isSpectator() && HungQuang.hasPower(p) && p.getMainHandStack().isEmpty()) {
+         ServerWorld level = p.getServerWorld();
+         long now = level.getTime();
+         SpearCombat.Combo last = COMBOS.get(p.getUuid());
+         long gap = last == null ? 999L : now - last.time;
+         if (gap < 0L || gap >= 6L) {
+            int step = gap >= 0L && gap <= 25L ? (last.step + 1) % 4 : 0;
+            COMBOS.put(p.getUuid(), new SpearCombat.Combo(step, now));
+            Vec3d eye = p.getEyePos();
+            Vec3d fwd = p.getRotationVector();
+            double reach = step == 2 ? 5.0 : 3.6;
+            double minDot = step == 2 ? 0.9 : 0.35;
+            float damage = step == 3 ? 10.0F : 6.0F;
 
-        Vec3 eye = p.getEyePosition();
-        Vec3 fwd = p.getLookAngle();
-        double reach = step == 2 ? 5.0 : 3.6;
-        double minDot = step == 2 ? 0.9 : 0.35;
-        float damage = step == 3 ? 10f : 6f;
-        for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(reach),
-                e -> e != p && e.isAlive() && p.hasLineOfSight(e))) {
-            Vec3 to = t.getBoundingBox().getCenter().subtract(eye);
-            if (to.length() > reach + t.getBbWidth() / 2 || to.normalize().dot(fwd) < minDot) continue;
-            if (t.hurtServer(level, level.damageSources().playerAttack(p), damage)) {
-                t.knockback(step == 3 ? 1.4 : 0.3, -fwd.x, -fwd.z);
+            for (LivingEntity t : level.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(reach), e -> e != p && e.isAlive() && p.canSee(e))) {
+               Vec3d to = t.getBoundingBox().getCenter().subtract(eye);
+               if (!(to.length() > reach + t.getWidth() / 2.0F)
+                  && !(to.normalize().dotProduct(fwd) < minDot)
+                  && t.damage(level, level.getDamageSources().playerAttack(p), damage)) {
+                  t.takeKnockback(step == 3 ? 1.4 : 0.3, -fwd.x, -fwd.z);
+               }
             }
-        }
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
-            SoundSource.PLAYERS, 1f, 1.3f + step * 0.1f);
 
-        Net.Slash packet = new Net.Slash(eye.add(0, -0.35, 0), fwd, step);
-        Set<ServerPlayer> viewers = new HashSet<>(PlayerLookup.tracking(p));
-        viewers.add(p);
-        viewers.forEach(v -> ServerPlayNetworking.send(v, packet));
-    }
+            level.playSound(
+               null, p.getX(), p.getY(), p.getZ(), SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP, SoundCategory.PLAYERS, 1.0F, 1.3F + step * 0.1F
+            );
+            Net.Slash packet = new Net.Slash(eye.add(0.0, -0.35, 0.0), fwd, step);
+            Set<ServerPlayerEntity> viewers = new HashSet<>(PlayerLookup.tracking(p));
+            viewers.add(p);
+            viewers.forEach(v -> ServerPlayNetworking.send(v, packet));
+         }
+      }
+   }
+
+   private record Combo(int step, long time) {
+   }
 }

@@ -1,21 +1,27 @@
 package dev.hungquang;
 
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.Level;
+import net.minecraft.util.Hand;
+import net.minecraft.util.ActionResult;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
+import net.minecraft.world.World;
+import net.minecraft.item.Item.Settings;
 
 public class FruitItem extends Item {
-    public FruitItem(Properties p) { super(p); }
+   public FruitItem(Settings p) {
+      super(p);
+   }
 
-    @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        if (HungQuang.hasPower(player)) return InteractionResult.FAIL;
-        if (!level.isClientSide()) {
+   public ActionResult use(World level, PlayerEntity player, Hand hand) {
+      if (HungQuang.hasPower(player)) {
+         return ActionResult.FAIL;
+      } else {
+         if (!level.isClient()) {
             player.setAttached(HungQuang.POWER, true);
-            player.getItemInHand(hand).shrink(1);
-        }
-        return InteractionResult.SUCCESS;
-    }
+            player.getStackInHand(hand).decrement(1);
+         }
+
+         return ActionResult.SUCCESS;
+      }
+   }
 }

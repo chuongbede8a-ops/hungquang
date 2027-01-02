@@ -1,32 +1,48 @@
 package dev.hungquang.mixin;
 
 import dev.hungquang.HungQuang;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.Hand;
+import net.minecraft.item.ItemStack;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.render.item.HeldItemRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
-@Mixin(ItemInHandRenderer.class)
+@Mixin({HeldItemRenderer.class})
 public class HandMixin {
-    @Unique private InteractionHand hq$hand;
+   @Unique
+   private Hand hq$hand;
 
-    @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), argsOnly = true)
-    private InteractionHand hq$remember(InteractionHand hand) {
-        hq$hand = hand;
-        return hand;
-    }
+   @ModifyVariable(
+      method = {"renderFirstPersonItem"},
+      at = {@At("HEAD")},
+      argsOnly = true
+   )
+   private Hand hq$remember(Hand hand) {
+      this.hq$hand = hand;
+      return hand;
+   }
 
-    @ModifyVariable(method = "renderArmWithItem", at = @At("HEAD"), argsOnly = true)
-    private ItemStack hq$spear(ItemStack stack) {
-        var p = Minecraft.getInstance().player;
-        if (p != null && hq$hand == InteractionHand.MAIN_HAND && stack.isEmpty() && !p.isInvisible()) {
-            if (HungQuang.hasKitsune(p) && !HungQuang.isBeast(p)) return new ItemStack(HungQuang.CLAW_VISUAL);
-            if (HungQuang.hasPower(p)) return new ItemStack(HungQuang.SPEAR_VISUAL);
-        }
-        return stack;
-    }
+   @ModifyVariable(
+      method = {"renderFirstPersonItem"},
+      at = {@At("HEAD")},
+      argsOnly = true
+   )
+   private ItemStack hq$spear(ItemStack stack) {
+      ClientPlayerEntity p = MinecraftClient.getInstance().player;
+      if (p != null && this.hq$hand == Hand.MAIN_HAND && stack.isEmpty() && !p.isInvisible()) {
+         if (HungQuang.hasKitsune(p) && !HungQuang.isBeast(p)) {
+            return new ItemStack(HungQuang.CLAW_VISUAL);
+         }
+
+         if (HungQuang.hasPower(p)) {
+            return new ItemStack(HungQuang.SPEAR_VISUAL);
+         }
+      }
+
+      return stack;
+   }
 }

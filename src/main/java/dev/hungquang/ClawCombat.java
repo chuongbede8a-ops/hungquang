@@ -1,62 +1,82 @@
 package dev.hungquang;
 
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
-import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.phys.Vec3;
-import java.util.*;
+import net.minecraft.entity.effect.StatusEffectInstance;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.sound.SoundCategory;
 
-/** Fox Claw / Normal Attack — 4-hit combo, human form (virtual claw) and beast form (wide swipe). */
 public final class ClawCombat {
-    private record Combo(int step, long time) {}
-    private static final Map<UUID, Combo> COMBOS = new HashMap<>();
-    public static final int TAILS_MAX = 300; // 3 tails worth of charge, 100 per tail
+   private static final Map<UUID, ClawCombat.Combo> COMBOS = new HashMap<>();
+   public static final int TAILS_MAX = 300;
 
-    public static void swing(ServerPlayer p) {
-        if (!p.isAlive() || p.isSpectator() || !HungQuang.hasKitsune(p)) return;
-        boolean beast = HungQuang.isBeast(p);
-        if (!beast && !p.getMainHandItem().isEmpty()) return;
-        ServerLevel level = (ServerLevel) p.level();
-        long now = level.getGameTime();
-        Combo last = COMBOS.get(p.getUUID());
-        long gap = last == null ? 999 : now - last.time;
-        int cd = beast ? 5 : 3;
-        if (gap >= 0 && gap < cd) return;
-        int step = (gap < 0 || gap > 22) ? 0 : (last.step + 1) % 4;
-        COMBOS.put(p.getUUID(), new Combo(step, now));
+   public static void swing(ServerPlayerEntity p) {
+      if (p.isAlive() && !p.isSpectator() && HungQuang.hasKitsune(p)) {
+         boolean beast = HungQuang.isBeast(p);
+         if (beast || p.getMainHandStack().isEmpty()) {
+            ServerWorld level = p.getServerWorld();
+            long now = level.getTime();
+            ClawCombat.Combo last = COMBOS.get(p.getUuid());
+            long gap = last == null ? 999L : now - last.time;
+            int cd = beast ? 5 : 3;
+            if (gap < 0L || gap >= cd) {
+               int step = gap >= 0L && gap <= 22L ? (last.step + 1) % 4 : 0;
+               COMBOS.put(p.getUuid(), new ClawCombat.Combo(step, now));
+               int tails = HungQuang.tails(p);
+               double reach = beast ? 4.6 : 3.2;
+               double minDot = beast ? 0.25 : 0.4;
+               float damage = (beast ? 4.5F : 2.6F) + (step == 3 ? 2.0F : 0.0F);
+               Vec3d eye = p.getEyePos();
+               Vec3d fwd = p.getRotationVector();
+               boolean any = false;
 
-        int tails = HungQuang.tails(p);
-        double reach = beast ? 4.6 : 3.2;
-        double minDot = beast ? 0.25 : 0.4;
-        float damage = (beast ? 4.5f : 2.6f) + (step == 3 ? 2f : 0f);
-        Vec3 eye = p.getEyePosition(), fwd = p.getLookAngle();
-        boolean any = false;
-        for (LivingEntity t : level.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(reach),
-                e -> e != p && e.isAlive() && p.hasLineOfSight(e))) {
-            Vec3 to = t.getBoundingBox().getCenter().subtract(eye);
-            if (to.length() > reach + t.getBbWidth() / 2 || to.normalize().dot(fwd) < minDot) continue;
-            any = true;
-            if (t.hurtServer(level, level.damageSources().playerAttack(p), damage)) {
-                t.knockback(beast ? 0.5 : 0.25, -fwd.x, -fwd.z);
-                if (tails >= 200) {
-                    t.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 60, 0));
-                    t.hurtServer(level, level.damageSources().magic(), 1f);
-                }
+               for (LivingEntity t : level.getEntitiesByClass(LivingEntity.class, p.getBoundingBox().expand(reach), e -> e != p && e.isAlive() && p.canSee(e))) {
+                  Vec3d to = t.getBoundingBox().getCenter().subtract(eye);
+                  if (!(to.length() > reach + t.getWidth() / 2.0F) && !(to.normalize().dotProduct(fwd) < minDot)) {
+                     any = true;
+                     if (t.damage(level, level.getDamageSources().playerAttack(p), damage)) {
+                        t.takeKnockback(beast ? 0.5 : 0.25, -fwd.x, -fwd.z);
+                        if (tails >= 200) {
+                           t.addStatusEffect(new StatusEffectInstance(StatusEffects.WEAKNESS, 60, 0));
+                           t.damage(level, level.getDamageSources().magic(), 1.0F);
+                        }
+                     }
+                  }
+               }
+
+               if (any) {
+                  HungQuang.addTails(p, beast ? 14 : 8);
+               }
+
+               level.playSound(
+                  null,
+                  p.getX(),
+                  p.getY(),
+                  p.getZ(),
+                  SoundEvents.ENTITY_PLAYER_ATTACK_SWEEP,
+                  SoundCategory.PLAYERS,
+                  1.0F,
+                  beast ? 0.75F + step * 0.05F : 1.5F + step * 0.1F
+               );
+               Net.Slash packet = new Net.Slash(eye.add(0.0, -0.35, 0.0), fwd, beast ? step + 10 : step + 20);
+               Set<ServerPlayerEntity> viewers = new HashSet<>(PlayerLookup.tracking(p));
+               viewers.add(p);
+               viewers.forEach(v -> ServerPlayNetworking.send(v, packet));
             }
-        }
-        if (any) HungQuang.addTails(p, beast ? 14 : 8);
-        level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
-            SoundSource.PLAYERS, 1f, beast ? 0.75f + step * 0.05f : 1.5f + step * 0.1f);
+         }
+      }
+   }
 
-        Net.Slash packet = new Net.Slash(eye.add(0, -0.35, 0), fwd, beast ? step + 10 : step + 20);
-        Set<ServerPlayer> viewers = new HashSet<>(PlayerLookup.tracking(p));
-        viewers.add(p);
-        viewers.forEach(v -> ServerPlayNetworking.send(v, packet));
-    }
+   private record Combo(int step, long time) {
+   }
 }

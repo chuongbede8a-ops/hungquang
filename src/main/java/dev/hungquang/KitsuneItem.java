@@ -1,23 +1,29 @@
 package dev.hungquang;
 
-import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.Item;
-import net.minecraft.world.level.Level;
+import net.minecraft.util.Hand;
+import net.minecraft.util.ActionResult;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.item.Item;
+import net.minecraft.world.World;
+import net.minecraft.item.Item.Settings;
 
 public class KitsuneItem extends Item {
-    public KitsuneItem(Properties p) { super(p); }
+   public KitsuneItem(Settings p) {
+      super(p);
+   }
 
-    @Override
-    public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        if (HungQuang.hasPower(player) || HungQuang.hasKitsune(player)) return InteractionResult.FAIL;
-        if (!level.isClientSide()) {
+   public ActionResult use(World level, PlayerEntity player, Hand hand) {
+      if (!HungQuang.hasPower(player) && !HungQuang.hasKitsune(player)) {
+         if (!level.isClient()) {
             player.setAttached(HungQuang.KITSUNE, true);
             player.setAttached(HungQuang.TAILS, 0);
             player.setAttached(HungQuang.BEAST_FORM, false);
-            player.getItemInHand(hand).shrink(1);
-        }
-        return InteractionResult.SUCCESS;
-    }
+            player.getStackInHand(hand).decrement(1);
+         }
+
+         return ActionResult.SUCCESS;
+      } else {
+         return ActionResult.FAIL;
+      }
+   }
 }
