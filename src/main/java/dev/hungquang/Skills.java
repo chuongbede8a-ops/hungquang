@@ -41,6 +41,10 @@ public final class Skills {
     }
 
     public static void input(ServerPlayer p, int skill, boolean down) {
+        if (HungQuang.hasKitsune(p)) {
+            if (skill == KitsuneSkills.Z || skill == KitsuneSkills.C) KitsuneSkills.input(p, skill, down);
+            return; // X/V/F của Kitsune chưa làm (đợt 3)
+        }
         if (skill >= Ultimate.COMBO && skill <= Ultimate.FLY) {
             if (down) Ultimate.cast(p, skill);
             return;

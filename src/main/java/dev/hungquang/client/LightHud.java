@@ -14,9 +14,14 @@ public final class LightHud {
     private static final int[] COOLDOWN = new int[4];
     private static boolean flying;
     private static float flash, shake, offYaw, offPitch;
+    private static int flashColor = 0xFFF3C4;
 
-    public static void impact(float strength) {
-        flash = Math.max(flash, 0.75f * strength);
+    public static void impact(float strength) { impact(strength, 0xFFF3C4); }
+
+    public static void impact(float strength, int color) {
+        float contribution = 0.75f * strength;
+        if (contribution >= flash) flashColor = color;
+        flash = Math.max(flash, contribution);
         shake = Math.max(shake, 2.5f * strength);
     }
 
@@ -40,8 +45,9 @@ public final class LightHud {
         });
         HudElementRegistry.addLast(HungQuang.id("hud"), (g, delta) -> {
             Minecraft mc = Minecraft.getInstance();
-            if (mc.player == null || mc.options.hideGui || !HungQuang.hasPower(mc.player)) return;
-            if (flash > 0) g.fill(0, 0, g.guiWidth(), g.guiHeight(), ((int) (flash * 255) << 24) | 0xFFF3C4);
+            if (mc.player == null || mc.options.hideGui) return;
+            if (flash > 0) g.fill(0, 0, g.guiWidth(), g.guiHeight(), ((int) (flash * 255) << 24) | (flashColor & 0xFFFFFF));
+            if (!HungQuang.hasPower(mc.player)) return;
             int x = g.guiWidth() - 140, y = g.guiHeight() - 70;
             g.fill(x - 6, y - 6, g.guiWidth() - 4, g.guiHeight() - 4, 0x88111111);
             for (int i = 0; i < 4; i++) {

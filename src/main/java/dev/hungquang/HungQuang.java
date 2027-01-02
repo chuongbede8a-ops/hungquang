@@ -79,6 +79,7 @@ public class HungQuang implements ModInitializer {
         PayloadTypeRegistry.playS2C().register(Net.Hud.TYPE, Net.Hud.CODEC);
         Skills.init();
         Ultimate.init();
+        KitsuneSkills.init();
 
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) -> dispatcher.register(
             Commands.literal("light").requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))

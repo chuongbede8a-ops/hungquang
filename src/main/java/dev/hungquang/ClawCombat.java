@@ -54,7 +54,7 @@ public final class ClawCombat {
         level.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_ATTACK_SWEEP,
             SoundSource.PLAYERS, 1f, beast ? 0.75f + step * 0.05f : 1.5f + step * 0.1f);
 
-        Net.Slash packet = new Net.Slash(eye.add(0, -0.35, 0), fwd, beast ? step + 10 : step);
+        Net.Slash packet = new Net.Slash(eye.add(0, -0.35, 0), fwd, beast ? step + 10 : step + 20);
         Set<ServerPlayer> viewers = new HashSet<>(PlayerLookup.tracking(p));
         viewers.add(p);
         viewers.forEach(v -> ServerPlayNetworking.send(v, packet));

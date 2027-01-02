@@ -31,14 +31,17 @@ public final class SlashRenderer {
             Vec3 cam = ctx.worldState().cameraRenderState.pos;
             for (Fx f : ACTIVE) {
                 float fade = 1f - (float) f.age / (LIFE + 1);
-                draw(vc, pose, f.s, cam, Math.min(1f, (f.age + 1) / 3f), 1.9, 0xFFB800, (int) (110 * fade));
-                draw(vc, pose, f.s, cam, Math.min(1f, (f.age + 1) / 3f), 1.0, 0xFFFFFF, (int) (255 * fade));
+                boolean kitsune = f.s.step() >= 10;
+                int glow = kitsune ? 0x00A6FF : 0xFFB800, core = kitsune ? 0xE0FFFF : 0xFFFFFF;
+                draw(vc, pose, f.s, cam, Math.min(1f, (f.age + 1) / 3f), 1.9, glow, (int) (110 * fade));
+                draw(vc, pose, f.s, cam, Math.min(1f, (f.age + 1) / 3f), 1.0, core, (int) (255 * fade));
             }
         });
     }
 
     private static void draw(VertexConsumer vc, PoseStack.Pose pose, Net.Slash s, Vec3 cam,
                              float reveal, double widen, int rgb, int alpha) {
+        int step = s.step() % 10;
         Vec3 fwd = s.forward().normalize();
         Vec3 right = fwd.cross(new Vec3(0, 1, 0));
         right = right.lengthSqr() < 1e-4 ? new Vec3(1, 0, 0) : right.normalize();
@@ -47,7 +50,7 @@ public final class SlashRenderer {
         int n = 24;
         for (int i = 0; i < n; i++) {
             double u0 = (double) i / n * reveal, u1 = (double) (i + 1) / n * reveal;
-            if (s.step() == 2) {
+            if (step == 2) {
                 // thrust: two crossed blades along forward
                 for (Vec3 side : new Vec3[]{right, up}) {
                     Vec3 a = o.add(fwd.scale(0.8 + 4.2 * u0)), b = o.add(fwd.scale(0.8 + 4.2 * u1));
@@ -57,7 +60,7 @@ public final class SlashRenderer {
                 }
                 continue;
             }
-            Vec3 d0 = direction(s.step(), u0, fwd, right, up), d1 = direction(s.step(), u1, fwd, right, up);
+            Vec3 d0 = direction(step, u0, fwd, right, up), d1 = direction(step, u1, fwd, right, up);
             double mid = 2.425, h0 = 0.675 * widen * envelope(u0), h1 = 0.675 * widen * envelope(u1);
             quad(vc, pose, o.add(d0.scale(mid - h0)), o.add(d0.scale(mid + h0)),
                  o.add(d1.scale(mid + h1)), o.add(d1.scale(mid - h1)), rgb, alpha);

@@ -27,6 +27,7 @@ public class HungQuangClient implements ClientModInitializer {
         SlashRenderer.init();
         LightVfxRenderer.init();
         LightHud.init();
+        KitsuneVfxRenderer.init();
 
         KeyMapping.Category category = KeyMapping.Category.register(HungQuang.id("skills"));
         KeyMapping[] keys = {

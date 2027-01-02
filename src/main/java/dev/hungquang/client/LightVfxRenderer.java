@@ -27,6 +27,7 @@ public final class LightVfxRenderer {
 
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(Net.Fx.TYPE, (p, ctx) -> {
+            KitsuneVfxRenderer.onFx(p);
             if (p.kind() == Net.Fx.STOP) {
                 ACTIVE.removeIf(f -> f.p.entityId() == p.entityId()
                     && (f.p.kind() == Net.Fx.CHARGE || f.p.kind() == Net.Fx.BEAM));

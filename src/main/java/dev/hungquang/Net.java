@@ -16,7 +16,8 @@ public final class Net {
 
     public record Fx(int kind, int entityId, Vec3 a, Vec3 b) implements CustomPacketPayload {
         public static final int STOP = 0, CHARGE = 1, BEAM = 2, ARROW = 3, BURST = 4, SPIKES = 5,
-            PILLAR = 6, MARK = 7, FLASH = 8;
+            PILLAR = 6, MARK = 7, FLASH = 8, KZ_CHARGE = 9, KZ_BOLT = 10, KC_CHARGE = 11, KC_BOLT = 12,
+            KZ_BURST = 13, KC_BURST = 14;
         public static final Type<Fx> TYPE = new Type<>(HungQuang.id("fx"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Fx> CODEC = StreamCodec.of(
             (buf, f) -> {
